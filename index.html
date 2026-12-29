@@ -30,7 +30,22 @@ let data=[], currentUser=null, editId=null, channel=null;
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setNotice(message,isError=false){el('notice').textContent=message;el('notice').style.color=isError?'#b42318':'#667085'}
-function status(d){if(!d)return ['none','Belum diisi'];const [y,m,day]=d.split('-').map(Number),dt=new Date(y,m-1,day),now=new Date();now.setHours(0,0,0,0);const n=Math.ceil((dt-now)/86400000);return n<0?['expired','Expired']:n<=30?['soon',n===0?'Hari ini':'H-'+n]:['active','Berlaku']}
+function status(d) {
+    if (!d) return ['none', 'Belum diisi'];
+
+    const [y, m, day] = d.split('-').map(Number);
+    const dt = new Date(y, m - 1, day);
+    const now = new Date();
+
+    now.setHours(0, 0, 0, 0);
+
+    const n = Math.ceil((dt - now) / 86400000);
+
+    if (n < 0) return ['expired', 'Expired'];
+    if (n <= 7) return ['soon', 'Segera Expired'];
+
+    return ['active', 'Berlaku'];
+}
 function formatDate(d){if(!d)return '—';const [y,m,day]=d.split('-').map(Number),months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];return `${day} ${months[m-1]} ${y}`}
 function isAdmin(){return !!currentUser}
 function render(){const q=el('search').value.toLowerCase(),f=el('filter').value,list=data.filter(x=>(x.company+' '+x.work).toLowerCase().includes(q)&&(f==='all'||status(x.expiry_date)[0]===f));el('body').innerHTML=list.length?list.map(x=>`<tr><td><b>${esc(x.company)}</b></td><td class="work">${esc(x.work)}</td><td>${formatDate(x.expiry_date)}</td><td><span class="tag ${status(x.expiry_date)[0]}">${status(x.expiry_date)[1]}</span></td>${isAdmin()?`<td><button class="btn alt" data-edit="${x.id}">Edit</button> <button class="btn del" data-delete="${x.id}">Hapus</button></td>`:''}</tr>`).join(''):`<tr><td colspan="5" style="text-align:center;padding:25px;color:#667085">Data tidak ditemukan</td></tr>`;el('total').textContent=data.length;const s=data.map(x=>status(x.expiry_date)[0]);el('ex').textContent=s.filter(x=>x==='expired').length;el('soon').textContent=s.filter(x=>x==='soon').length;el('valid').textContent=s.filter(x=>x==='active').length;el('add').style.display=isAdmin()?'inline-block':'none';el('actionHead').style.display=isAdmin()?'table-cell':'none';el('viewerNote').style.display=isAdmin()?'none':'block';el('userInfo').textContent=isAdmin()?`${currentUser.email} · Administrator`:'Akses Viewer · Hanya melihat';el('adminLoginBtn').style.display=isAdmin()?'none':'inline-block';el('logoutBtn').style.display=isAdmin()?'inline-block':'none'}
